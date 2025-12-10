@@ -11,7 +11,7 @@ import SwiftUI
 struct LemFiAssignmentApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            CurrencyConverterView(viewModel: CurrencyConverterViewModel())
         }
     }
 }

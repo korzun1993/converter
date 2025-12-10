@@ -1,0 +1,61 @@
+## macOS
+.DS_Store
+
+## Swift Package Manager
+.build/
+.swiftpm/xcode/package.xcworkspace/
+.swiftpm/
+
+## Xcode
+# Build products
+build/
+DerivedData/
+
+# Xcode metadata
+xcuserdata/
+*.xccheckout
+*.xcscmblueprint
+
+# User-specific settings
+*.xcuserstate
+*.xcuserdatad
+
+# Xcode workspace
+*.xcworkspace
+!default.xcworkspace
+
+# Schemes
+xcshareddata/
+scheme_management.plist
+
+# Device data
+*.mobiledevice
+
+## SwiftLint / Tools
+.swiftlint.yml
+swiftlint.tmp/
+
+## CocoaPods
+Pods/
+Podfile.lock
+
+## Carthage
+Carthage/Build/
+
+## Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output/
+
+## Archives
+*.xcarchive
+
+## Logs
+*.log
+
+## Temporary files
+*.swp
+*.swo
+*~
+
