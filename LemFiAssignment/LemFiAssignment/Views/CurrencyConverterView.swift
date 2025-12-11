@@ -16,52 +16,59 @@ struct CurrencyConverterView: View {
     var body: some View {
         NavigationView {
             Form {
-                Section(header: Text("Convert From")) {
-                    Picker("From", selection: $viewModel.baseCurrency) {
-                        ForEach(currencies, id: \.self) {
-                            Text($0)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    
-                    TextField("Amount", text: $viewModel.amountString)
-#if os(iOS)
-                        .keyboardType(.decimalPad)
-#endif
-                }
-                
-                Section(header: Text("Convert To")) {
-                    Picker("To", selection: $viewModel.targetCurrency) {
-                        ForEach(currencies, id: \.self) {
-                            Text($0)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                
-                Section {
-                    Button("Convert") {
-                        viewModel.convert()
-                    }
-                    .disabled(viewModel.isLoading)
-                }
-                
-                Section(header: Text("Result")) {
-                    if viewModel.isLoading {
-                        ProgressView()
-                    } else if let amount = viewModel.convertedAmount {
-                        Text(String(format: "%.2f %@", amount, viewModel.targetCurrency))
-                            .font(.largeTitle)
-                    } else if let error = viewModel.errorMessage {
-                        Text(error)
-                            .foregroundColor(.red)
-                    } else {
-                        Text("Press 'Convert'")
-                    }
-                }
+                fromSection
+                toSection
+                resultSection
             }
             .navigationTitle("Currency Exchange")
         }
+    }
+    
+    private var fromSection: some View {
+        Section(header: Text("Convert From")) {
+            currencyPicker(selection: $viewModel.baseCurrency)
+            amountField
+        }
+    }
+    
+    private var toSection: some View {
+        Section(header: Text("Convert To")) {
+            currencyPicker(selection: $viewModel.targetCurrency)
+        }
+    }
+    
+    private var resultSection: some View {
+        Section(header: Text("Result")) {
+            if viewModel.isLoading {
+                ProgressView()
+            } else if let amount = viewModel.convertedAmount {
+                Text(String(format: "%.2f %@", amount, viewModel.targetCurrency))
+                    .font(.largeTitle)
+            } else if viewModel.amountString.isEmpty {
+                Text("Start typing to convert")
+            } else if let error = viewModel.errorMessage {
+                Text(error)
+                    .foregroundColor(.red)
+            } else {
+                Text("Start typing to convert")
+            }
+        }
+    }
+    
+    private func currencyPicker(selection: Binding<String>) -> some View {
+        Picker("Currency", selection: selection) {
+            ForEach(currencies, id: \.self) {
+                Text($0)
+            }
+        }
+        .pickerStyle(.segmented)
+    }
+    
+    private var amountField: some View {
+        TextField("Amount", text: $viewModel.amountString)
+#if os(iOS)
+            .keyboardType(.decimalPad)
+#endif
     }
 }
 
