@@ -11,10 +11,10 @@ import Combine
 @MainActor
 final class CurrencyConverterViewModel: ObservableObject {
     
-    @Published var fromCurrency: String {
+    @Published var baseCurrency: String {
         didSet { resetConversionOutput() }
     }
-    @Published var toCurrency: String {
+    @Published var targetCurrency: String {
         didSet { resetConversionOutput() }
     }
     @Published var amountString: String
@@ -23,23 +23,26 @@ final class CurrencyConverterViewModel: ObservableObject {
     @Published private(set) var isLoading = false
     @Published var errorMessage: String?
     
-    private let service: CurrencyExchangeServicing
-    private let userDefaults: UserDefaults
-    
-    private enum Keys {
-        static let fromCurrency = "fromCurrency_last"
-        static let toCurrency = "toCurrency_last"
-    }
+    private let loadExchangeRates: LoadExchangeRatesUseCase
+    private let convertCurrency: ConvertCurrencyUseCase
+    private let loadSelectedCurrenciesUseCase: LoadSelectedCurrenciesUseCase
+    private let saveSelectedCurrenciesUseCase: SaveSelectedCurrenciesUseCase
     
     init(
-        service: CurrencyExchangeServicing = CurrencyExchangeService(),
-        userDefaults: UserDefaults = .standard,
+        loadExchangeRates: LoadExchangeRatesUseCase,
+        convertCurrency: ConvertCurrencyUseCase,
+        loadSelectedCurrencies: LoadSelectedCurrenciesUseCase,
+        saveSelectedCurrencies: SaveSelectedCurrenciesUseCase,
         defaultAmount: String = "100.00"
     ) {
-        self.service = service
-        self.userDefaults = userDefaults
-        self.fromCurrency = userDefaults.string(forKey: Keys.fromCurrency) ?? "USD"
-        self.toCurrency = userDefaults.string(forKey: Keys.toCurrency) ?? "EUR"
+        self.loadExchangeRates = loadExchangeRates
+        self.convertCurrency = convertCurrency
+        self.loadSelectedCurrenciesUseCase = loadSelectedCurrencies
+        self.saveSelectedCurrenciesUseCase = saveSelectedCurrencies
+        
+        let selection = self.loadSelectedCurrenciesUseCase.execute()
+        self.baseCurrency = selection.baseCurrency ?? "USD"
+        self.targetCurrency = selection.targetCurrency ?? "EUR"
         self.amountString = defaultAmount
     }
     
@@ -62,22 +65,20 @@ final class CurrencyConverterViewModel: ObservableObject {
         defer { isLoading = false }
         
         do {
-            let response = try await service.fetchRates(baseCurrency: fromCurrency)
-            guard let rate = response.rates[toCurrency] else {
-                throw CurrencyExchangeError.missingRate
-            }
-            
-            convertedAmount = amount * rate
-            persistCurrencies()
+            try await loadExchangeRates.execute(baseCurrency: baseCurrency)
+            convertedAmount = try convertCurrency.execute(
+                amount: amount,
+                baseCurrency: baseCurrency,
+                targetCurrency: targetCurrency
+            )
+            saveSelectedCurrenciesUseCase.execute(
+                baseCurrency: baseCurrency,
+                targetCurrency: targetCurrency
+            )
         } catch {
             resetConversionOutput()
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
-    }
-    
-    private func persistCurrencies() {
-        userDefaults.set(fromCurrency, forKey: Keys.fromCurrency)
-        userDefaults.set(toCurrency, forKey: Keys.toCurrency)
     }
     
     private func resetConversionOutput() {

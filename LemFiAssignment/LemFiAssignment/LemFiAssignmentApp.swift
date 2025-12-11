@@ -9,9 +9,19 @@ import SwiftUI
 
 @main
 struct LemFiAssignmentApp: App {
+    
+    private let container = DependencyContainer.shared
+    
     var body: some Scene {
         WindowGroup {
-            CurrencyConverterView(viewModel: CurrencyConverterViewModel())
+            CurrencyConverterView(
+                viewModel: CurrencyConverterViewModel(
+                    loadExchangeRates: container.loadExchangeRatesUseCase,
+                    convertCurrency: container.convertCurrencyUseCase,
+                    loadSelectedCurrencies: container.loadSelectedCurrenciesUseCase,
+                    saveSelectedCurrencies: container.saveSelectedCurrenciesUseCase
+                )
+            )
         }
     }
 }

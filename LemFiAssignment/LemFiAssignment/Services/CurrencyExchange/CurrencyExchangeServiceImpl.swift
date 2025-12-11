@@ -1,5 +1,5 @@
 //
-//  CurrencyExchangeService.swift
+//  CurrencyExchangeServiceImpl.swift
 //  LemFiAssignment
 //
 //  Created by Vlad Korzun on 18/11/2025.
@@ -7,28 +7,7 @@
 
 import Foundation
 
-enum CurrencyExchangeError: LocalizedError {
-    case invalidAmount
-    case invalidResponse
-    case missingRate
-    
-    var errorDescription: String? {
-        switch self {
-        case .invalidAmount:
-            return "Enter a valid amount."
-        case .invalidResponse:
-            return "Unexpected response from the server."
-        case .missingRate:
-            return "Exchange rate not available."
-        }
-    }
-}
-
-protocol CurrencyExchangeServicing {
-    func fetchRates(baseCurrency: String) async throws -> ExchangeRateResponse
-}
-
-struct CurrencyExchangeService: CurrencyExchangeServicing {
+struct CurrencyExchangeServiceImpl: CurrencyExchangeService {
     
     private let session: URLSession
     private let baseURL: URL

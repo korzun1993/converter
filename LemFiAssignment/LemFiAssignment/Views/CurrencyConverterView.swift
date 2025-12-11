@@ -9,23 +9,15 @@ import SwiftUI
 
 struct CurrencyConverterView: View {
     
-    @StateObject private var viewModel: CurrencyConverterViewModel
+    @StateObject var viewModel: CurrencyConverterViewModel
     
     private let currencies = ["USD", "EUR", "NGN", "GBP", "JPY"]
-    
-    init(viewModel: CurrencyConverterViewModel? = nil) {
-        if let viewModel {
-            _viewModel = StateObject(wrappedValue: viewModel)
-        } else {
-            _viewModel = StateObject(wrappedValue: CurrencyConverterViewModel())
-        }
-    }
     
     var body: some View {
         NavigationView {
             Form {
                 Section(header: Text("Convert From")) {
-                    Picker("From", selection: $viewModel.fromCurrency) {
+                    Picker("From", selection: $viewModel.baseCurrency) {
                         ForEach(currencies, id: \.self) {
                             Text($0)
                         }
@@ -39,7 +31,7 @@ struct CurrencyConverterView: View {
                 }
                 
                 Section(header: Text("Convert To")) {
-                    Picker("To", selection: $viewModel.toCurrency) {
+                    Picker("To", selection: $viewModel.targetCurrency) {
                         ForEach(currencies, id: \.self) {
                             Text($0)
                         }
@@ -58,7 +50,7 @@ struct CurrencyConverterView: View {
                     if viewModel.isLoading {
                         ProgressView()
                     } else if let amount = viewModel.convertedAmount {
-                        Text(String(format: "%.2f %@", amount, viewModel.toCurrency))
+                        Text(String(format: "%.2f %@", amount, viewModel.targetCurrency))
                             .font(.largeTitle)
                     } else if let error = viewModel.errorMessage {
                         Text(error)
@@ -75,6 +67,13 @@ struct CurrencyConverterView: View {
 
 struct CurrencyConverterView_Previews: PreviewProvider {
     static var previews: some View {
-        CurrencyConverterView()
+        CurrencyConverterView(
+            viewModel: CurrencyConverterViewModel(
+                loadExchangeRates: DependencyContainer.shared.loadExchangeRatesUseCase,
+                convertCurrency: DependencyContainer.shared.convertCurrencyUseCase,
+                loadSelectedCurrencies: DependencyContainer.shared.loadSelectedCurrenciesUseCase,
+                saveSelectedCurrencies: DependencyContainer.shared.saveSelectedCurrenciesUseCase
+            )
+        )
     }
 }
