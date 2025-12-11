@@ -11,12 +11,8 @@ import Combine
 @MainActor
 final class CurrencyConverterViewModel: ObservableObject {
     
-    @Published var baseCurrency: String {
-        didSet { resetConversionOutput() }
-    }
-    @Published var targetCurrency: String {
-        didSet { resetConversionOutput() }
-    }
+    @Published var baseCurrency: String 
+    @Published var targetCurrency: String
     @Published var amountString: String
     
     @Published private(set) var convertedAmount: Double?
@@ -27,6 +23,9 @@ final class CurrencyConverterViewModel: ObservableObject {
     private let convertCurrency: ConvertCurrencyUseCase
     private let loadSelectedCurrenciesUseCase: LoadSelectedCurrenciesUseCase
     private let saveSelectedCurrenciesUseCase: SaveSelectedCurrenciesUseCase
+    
+    private var cancellables = Set<AnyCancellable>()
+    private var conversionTask: Task<Void, Never>?
     
     init(
         loadExchangeRates: LoadExchangeRatesUseCase,
@@ -44,23 +43,41 @@ final class CurrencyConverterViewModel: ObservableObject {
         self.baseCurrency = selection.baseCurrency ?? "USD"
         self.targetCurrency = selection.targetCurrency ?? "EUR"
         self.amountString = defaultAmount
+        
+        observeConversionInputs()
     }
     
-    func convert() {
-        resetConversionOutput()
+    private func observeConversionInputs() {
+        Publishers.CombineLatest3($baseCurrency, $targetCurrency, $amountString)
+            .sink { [weak self] baseCurrency, targetCurrency, amountString in
+                self?.convert(
+                    baseCurrency: baseCurrency,
+                    targetCurrency: targetCurrency,
+                    amountString: amountString
+                )
+            }
+            .store(in: &cancellables)
+    }
+    
+    func convert(baseCurrency: String, targetCurrency: String, amountString: String) {
+        conversionTask?.cancel()
+        conversionTask = nil
         
         guard let amount = Double(amountString) else {
-            errorMessage = CurrencyExchangeError.invalidAmount.localizedDescription
             convertedAmount = nil
+            errorMessage = CurrencyExchangeError.invalidAmount.localizedDescription
             return
         }
-        
-        Task {
-            await performConversion(amount: amount)
+        conversionTask = Task {
+            await performConversion(
+                baseCurrency: baseCurrency,
+                targetCurrency: targetCurrency,
+                amount: amount
+            )
         }
     }
     
-    private func performConversion(amount: Double) async {
+    private func performConversion(baseCurrency: String, targetCurrency: String, amount: Double) async {
         isLoading = true
         defer { isLoading = false }
         
@@ -76,13 +93,8 @@ final class CurrencyConverterViewModel: ObservableObject {
                 targetCurrency: targetCurrency
             )
         } catch {
-            resetConversionOutput()
+            convertedAmount = nil
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
-    }
-    
-    private func resetConversionOutput() {
-        convertedAmount = nil
-        errorMessage = nil
     }
 }
